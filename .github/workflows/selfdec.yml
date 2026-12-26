@@ -35,7 +35,7 @@ jobs:
           CC=$(find "$PS5_PAYLOAD_SDK" -name 'prospero-clang' -type f | head -1)
           if [ -z "$CC" ]; then CC=$(find "$PS5_PAYLOAD_SDK" -name '*-clang' -type f | head -1); fi
           echo "Using CC=$CC"
-          "$CC" -Wall -O2 -Iinclude -Wno-implicit-function-declaration -Wno-error \
+          "$CC" -Wall -O2 -Iinclude -DSELFDEC_STANDALONE -Wno-implicit-function-declaration -Wno-error \
             -o selfdec.elf selfdec/main.c selfdec/stubs.c source/selfpager.c
           echo "=== built ==="; ls -la selfdec.elf; file selfdec.elf || true
 

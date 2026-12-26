@@ -20,7 +20,16 @@
 #include <ps5/kernel.h>
 
 #include "selfpager.h"
+#ifdef SELFDEC_STANDALONE
+/* standalone build: utils.h pulls in the webhb framework header, which the
+ * standalone does not link. selfpager.c needs only these log shims from it. */
+#include <stdarg.h>
+extern char g_log_path[512];
+extern int  g_enable_logging;
+void write_log(const char *path, const char *fmt, ...);
+#else
 #include "utils.h"
+#endif
 
 #define SELF_ORBIS_MAGIC 0x1D3D154F
 #define SELF_PROSPERO_MAGIC 0xEEF51454
