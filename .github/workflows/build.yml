@@ -1,0 +1,49 @@
+name: build-ps5-app-dumper-14.42
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dumper
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies (clang-18 toolchain)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bash clang-18 lld-18 llvm-18 wget curl git \
+            socat cmake meson pkg-config python3 python3-pyelftools
+
+      - name: Build & install PS5 Payload SDK from main (has 14.40/14.42 crt)
+        run: |
+          git clone https://github.com/ps5-payload-dev/sdk.git /tmp/ps5sdk
+          cd /tmp/ps5sdk
+          echo "SDK commit: $(git rev-parse HEAD)"
+          sudo LLVM_CONFIG=/usr/bin/llvm-config-18 make DESTDIR=/opt/ps5-payload-sdk install
+          echo "PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk" >> "$GITHUB_ENV"
+
+      - name: Fetch webhb 0.4.1 (from dumper v2.10 release asset)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.10 -R EchoStretch/ps5-app-dumper \
+            -p webhb-0.4.1.tar.gz -O /tmp/webhb-0.4.1.tar.gz
+          WEBHB_TARBALL=/tmp/webhb-0.4.1.tar.gz tools/get-webhb.sh webhb.lock ext/webhb
+
+      - name: Build dumper ELF
+        run: |
+          export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
+          make
+          echo "=== built artifacts ==="
+          ls -la *.elf || true
+
+      - name: Upload ELF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps5-app-dumper-14.42-elf
+          path: "*.elf"
+          if-no-files-found: error
